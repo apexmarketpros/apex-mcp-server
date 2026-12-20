@@ -1,0 +1,21 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      apexApiBase:
+        type: string
+        default: "https://apexmarketpros.com"
+        description: "Base URL for Apex Market Pros MCP & x402 APIs"
+      apexX402Payment:
+        type: string
+        description: "Optional x402 v2 Base USDC payment header for metered institutional endpoints"
+  commandFunction: |-
+    (config) => ({
+      command: "npx",
+      args: ["-y", "@apexmarketpros/mcp-server"],
+      env: {
+        APEX_API_BASE: config.apexApiBase || "https://apexmarketpros.com",
+        ...(config.apexX402Payment ? { APEX_X402_PAYMENT: config.apexX402Payment } : {})
+      }
+    })
