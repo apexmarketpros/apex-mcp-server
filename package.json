@@ -1,0 +1,32 @@
+{
+  "name": "@apexmarketpros/mcp-server",
+  "version": "1.0.0",
+  "description": "Official Model Context Protocol (MCP) server for Apex Market Pros — 98 live institutional market data, order-flow, FINRA dark-pool, options gamma, and congressional trading APIs over HTTP 402 (x402).",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "apex-mcp": "./bin/apex-mcp.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "x402",
+    "finance",
+    "order-flow",
+    "futures",
+    "options",
+    "dark-pool",
+    "finra",
+    "market-data",
+    "trading",
+    "apex-market-pros"
+  ],
+  "homepage": "https://apexmarketpros.com/ai-monetization/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/apexmarketpros/apex-mcp-server.git"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
