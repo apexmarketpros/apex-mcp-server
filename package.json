@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "apex-mcp": "./bin/apex-mcp.mjs"
+    "apex-mcp": "bin/apex-mcp.mjs"
   },
   "files": [
     "bin/",
@@ -37,7 +37,7 @@
   "homepage": "https://apexmarketpros.com/ai-monetization/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/apexmarketpros/apex-mcp-server.git"
+    "url": "git+https://github.com/apexmarketpros/apex-mcp-server.git"
   },
   "engines": {
     "node": ">=20.0.0"
