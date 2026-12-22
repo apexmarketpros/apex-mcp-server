@@ -6,10 +6,10 @@ startCommand:
       apexApiBase:
         type: string
         default: "https://apexmarketpros.com"
-        description: "Base URL for Apex Market Pros MCP & x402 APIs"
+        description: "Base URL for the Apex Market Pros public APIs"
       apexX402Payment:
         type: string
-        description: "Optional x402 v2 Base USDC payment header for metered institutional endpoints"
+        description: "Reserved for pay-per-call (x402), coming soon. Leave empty."
   commandFunction: |-
     (config) => ({
       command: "npx",

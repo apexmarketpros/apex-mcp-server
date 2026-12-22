@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.apexmarketpros/mcp-server",
+  "title": "Apex Market Pros",
+  "description": "Live public market data from Apex Market Pros: futures specs, 60-level DOM, OpenAPI and discovery.",
+  "repository": {
+    "url": "https://github.com/apexmarketpros/apex-mcp-server",
+    "source": "github"
+  },
+  "websiteUrl": "https://apexmarketpros.com/ai-monetization/",
+  "version": "1.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@apexmarketpros/mcp-server",
+      "version": "1.1.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "APEX_API_BASE",
+          "description": "Base URL for the Apex Market Pros public APIs",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string",
+          "default": "https://apexmarketpros.com"
+        }
+      ]
+    }
+  ]
+}
