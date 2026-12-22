@@ -1,54 +1,58 @@
 #!/usr/bin/env node
 /**
- * @apexmarketpros/mcp-server v1.1.0 (Zero-dependency Node 20+ stdio MCP wrapper)
- * Discovers live tool definitions from https://apexmarketpros.com/.well-known/mcp.json,
- * Google A2A Agent Card (/.well-known/agent-card.json), Canonical Brand Entity (/.well-known/brand.json),
- * Top 100 Fintech Benchmark (/api/v1/fintech-100.json), 88 Futures Specs (/api/futures/specs),
- * x402 v2 Agent Catalog (/api/v1/agent/catalog), and OpenAPI 3.1.0 schema (/openapi.json).
+ * @apexmarketpros/mcp-server v1.1.0: a zero-dependency Node 20+ stdio MCP server.
+ * It reads the public Apex Market Pros discovery documents: the MCP manifest (/.well-known/mcp.json),
+ * the A2A Agent Card (/.well-known/agent-card.json), the brand entity (/.well-known/brand.json),
+ * the Fintech 100 benchmark (/api/v1/fintech-100.json), 88 futures specs (/api/futures/specs),
+ * the OpenAPI 3.1.0 spec (/openapi.json) and any public GET endpoint on the same origin.
+ * Pay-per-call (x402) is coming soon. It is disabled on apexmarketpros.com today.
  */
 import readline from "node:readline";
 
-const BASE = process.env.APEX_API_BASE || "https://apexmarketpros.com";
+const VERSION = "1.1.0";
+const BASE = new URL(process.env.APEX_API_BASE || "https://apexmarketpros.com");
 const X402_HEADER = process.env.APEX_X402_PAYMENT || "";
+const SUPPORTED_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const MAX_BODY = 24000;
 
 const TOOLS = [
   {
     name: "apex_discover_manifest",
-    description: "Fetch the live Apex Market Pros MCP manifest (/.well-known/mcp.json) covering 13 financial markets and discovery endpoints.",
+    description: "Fetch the live Apex Market Pros MCP manifest (/.well-known/mcp.json): 13 markets, 60-level DOM, discovery links.",
     inputSchema: { type: "object", properties: {} }
   },
   {
     name: "apex_agent_card",
-    description: "Fetch the Google A2A Agent Card (/.well-known/agent-card.json) with live capabilities metadata.",
+    description: "Fetch the A2A Agent Card (/.well-known/agent-card.json) with its 6 skills and Delivery Commitment metadata.",
     inputSchema: { type: "object", properties: {} }
   },
   {
     name: "apex_brand_entity",
-    description: "Fetch the canonical brand entity profile (/.well-known/brand.json) covering live capabilities.",
+    description: "Fetch the canonical brand entity profile (/.well-known/brand.json): capabilities, pricing, delivery commitment, sameAs.",
     inputSchema: { type: "object", properties: {} }
   },
   {
     name: "apex_fintech_100_benchmark",
-    description: "Fetch the Top 100 Global Fintech Benchmark JSON (/api/v1/fintech-100.json) spanning 10 global fintech segments and 26 committed modules.",
+    description: "Fetch the Top 100 Fintech Benchmark JSON (/api/v1/fintech-100.json): 10 fintech segments and 26 committed modules.",
     inputSchema: { type: "object", properties: {} }
   },
   {
     name: "apex_futures_specs",
-    description: "Fetch the 88 global futures contract specifications catalog (/api/futures/specs) with tick size, point value, delivery, and margin metadata.",
+    description: "Fetch 88 futures contract specifications (/api/futures/specs): tick size, tick and point value, delivery months, margin estimates.",
     inputSchema: { type: "object", properties: {} }
   },
   {
     name: "apex_openapi_spec",
-    description: "Fetch the live Apex Market Pros OpenAPI 3.1.0 machine-readable API specification (/openapi.json, 21 core discovery paths).",
+    description: "Fetch the live OpenAPI 3.1.0 specification (/openapi.json).",
     inputSchema: { type: "object", properties: {} }
   },
   {
     name: "apex_query_endpoint",
-    description: "Execute a GET request against any live Apex Market Pros public or agent endpoint path (e.g. /api/v1/agent/catalog, /api/futures/specs, /api/v1/fintech-100.json, or /.well-known/x402.json).",
+    description: "GET any public Apex Market Pros endpoint path on apexmarketpros.com (e.g. /api/market-hours, /api/futures/specs, /api/v1/agent/catalog).",
     inputSchema: {
       type: "object",
       properties: {
-        path: { type: "string", description: "Leading-slash endpoint path on apexmarketpros.com" }
+        path: { type: "string", description: "Endpoint path starting with a single /, e.g. /api/market-hours" }
       },
       required: ["path"]
     }
@@ -64,53 +68,73 @@ const STATIC_TARGETS = {
   apex_openapi_spec: "/openapi.json",
 };
 
-async function handleCall(name, args = {}) {
-  let target;
+class RpcError extends Error {
+  constructor(code, message) { super(message); this.code = code; }
+}
+
+function resolveTarget(name, args) {
   if (name === "apex_query_endpoint") {
-    const p = String(args?.path ?? "");
-    if (!p.startsWith("/") || p.startsWith("//")) throw new Error("path must start with a single /");
-    target = p;
-  } else if (Object.prototype.hasOwnProperty.call(STATIC_TARGETS, name)) {
-    target = STATIC_TARGETS[name];
-  } else {
-    throw new Error(`Unknown tool: ${name}`);
+    const p = typeof args?.path === "string" ? args.path.trim() : "";
+    if (!p.startsWith("/") || p.startsWith("//") || p.includes("\\") || /[\u0000-\u001f]/.test(p)) {
+      throw new RpcError(-32602, "path must be a same-origin path starting with a single /");
+    }
+    const url = new URL(p, BASE);
+    if (url.origin !== BASE.origin) throw new RpcError(-32602, "path must stay on " + BASE.origin);
+    return url;
   }
-  const baseOrigin = new URL(BASE).origin;
-  const url = new URL(target, BASE);
-  if (url.origin !== baseOrigin) throw new Error("path resolves outside the API origin");
-  const headers = { "Accept": "application/json", "User-Agent": "apex-mcp-server/1.1.0" };
+  if (!Object.hasOwn(STATIC_TARGETS, name)) throw new RpcError(-32602, "Unknown tool: " + String(name));
+  return new URL(STATIC_TARGETS[name], BASE);
+}
+
+async function handleCall(name, args = {}) {
+  const url = resolveTarget(name, args);
+  const headers = { "Accept": "application/json", "User-Agent": "apex-mcp-server/" + VERSION };
   if (X402_HEADER) headers["X-PAYMENT"] = X402_HEADER;
-  const res = await fetch(url, { headers, signal: AbortSignal.timeout(25000) });
-  const text = await res.text();
-  return {
-    content: [{ type: "text", text: JSON.stringify({ status: res.status, url: url.href, body: text.slice(0, 24000) }) }]
-  };
+  try {
+    const res = await fetch(url, { headers, redirect: "manual", signal: AbortSignal.timeout(25000) });
+    const text = await res.text();
+    const payload = { status: res.status, url: url.href, body: text.slice(0, MAX_BODY) };
+    if (text.length > MAX_BODY) payload.truncated = true;
+    return { content: [{ type: "text", text: JSON.stringify(payload) }], isError: !res.ok };
+  } catch (err) {
+    return { content: [{ type: "text", text: JSON.stringify({ url: url.href, error: String(err?.message || err) }) }], isError: true };
+  }
+}
+
+function send(msg) { process.stdout.write(JSON.stringify(msg) + "\n"); }
+
+async function dispatch(method, params) {
+  switch (method) {
+    case "initialize": {
+      const asked = params?.protocolVersion;
+      return {
+        protocolVersion: SUPPORTED_PROTOCOLS.includes(asked) ? asked : SUPPORTED_PROTOCOLS[0],
+        capabilities: { tools: {} },
+        serverInfo: { name: "@apexmarketpros/mcp-server", version: VERSION }
+      };
+    }
+    case "ping": return {};
+    case "tools/list": return { tools: TOOLS };
+    case "tools/call": return handleCall(params?.name, params?.arguments);
+    default: throw new RpcError(-32601, "Method not found: " + String(method));
+  }
 }
 
 const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
 rl.on("line", async (line) => {
   if (!line.trim()) return;
   let req;
-  try { req = JSON.parse(line); } catch { return; }
-  const { id, method, params } = req;
-  if (typeof method === "string" && method.startsWith("notifications/")) return;
-  const reply = (msg) => { if (id !== undefined) process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, ...msg }) + "\n"); };
+  try { req = JSON.parse(line); } catch { send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }); return; }
+  const { id, method, params } = req || {};
+  const isNotification = id === undefined || id === null;
+  if (typeof method !== "string") {
+    if (!isNotification) send({ jsonrpc: "2.0", id, error: { code: -32600, message: "Invalid request" } });
+    return;
+  }
+  if (isNotification) return;
   try {
-    let result;
-    if (method === "initialize") {
-      result = { protocolVersion: "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "@apexmarketpros/mcp-server", version: "1.1.0" } };
-    } else if (method === "ping") {
-      result = {};
-    } else if (method === "tools/list") {
-      result = { tools: TOOLS };
-    } else if (method === "tools/call") {
-      result = await handleCall(params?.name, params?.arguments);
-    } else {
-      reply({ error: { code: -32601, message: `Method not found: ${method}` } });
-      return;
-    }
-    reply({ result });
+    send({ jsonrpc: "2.0", id, result: await dispatch(method, params) });
   } catch (err) {
-    if (id !== undefined) process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, error: { code: -32000, message: String(err?.message || err) } }) + "\n");
+    send({ jsonrpc: "2.0", id, error: { code: err instanceof RpcError ? err.code : -32603, message: String(err?.message || err) } });
   }
 });
