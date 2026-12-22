@@ -1,0 +1,34 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.apexmarketpros/apex-mcp-server",
+  "description": "Official zero-dependency MCP server for Apex Market Pros \u2014 live discovery for 24 x402 v2 agent endpoints, 21 OpenAPI routes, 88 futures contract specs, Google A2A Agent Card, and Top 100 Fintech Benchmark across 13 markets.",
+  "repository": {
+    "url": "https://github.com/apexmarketpros/apex-mcp-server",
+    "source": "github"
+  },
+  "version": "1.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@apexmarketpros/mcp-server",
+      "version": "1.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "APEX_API_BASE",
+          "description": "Base URL for Apex Market Pros APIs (default: https://apexmarketpros.com)",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "APEX_X402_PAYMENT",
+          "description": "Optional x402 v2 Base USDC payment header once pay-per-call settlement is enabled",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
