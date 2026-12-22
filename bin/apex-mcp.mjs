@@ -65,18 +65,25 @@ const STATIC_TARGETS = {
 };
 
 async function handleCall(name, args = {}) {
-  let target = STATIC_TARGETS[name] || "/.well-known/mcp.json";
+  let target;
   if (name === "apex_query_endpoint") {
-    const p = String(args.path || "/");
-    if (!p.startsWith("/")) throw new Error("path must start with /");
+    const p = String(args?.path ?? "");
+    if (!p.startsWith("/") || p.startsWith("//")) throw new Error("path must start with a single /");
     target = p;
+  } else if (Object.prototype.hasOwnProperty.call(STATIC_TARGETS, name)) {
+    target = STATIC_TARGETS[name];
+  } else {
+    throw new Error(`Unknown tool: ${name}`);
   }
+  const baseOrigin = new URL(BASE).origin;
+  const url = new URL(target, BASE);
+  if (url.origin !== baseOrigin) throw new Error("path resolves outside the API origin");
   const headers = { "Accept": "application/json", "User-Agent": "apex-mcp-server/1.1.0" };
   if (X402_HEADER) headers["X-PAYMENT"] = X402_HEADER;
-  const res = await fetch(`${BASE}${target}`, { headers, signal: AbortSignal.timeout(25000) });
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(25000) });
   const text = await res.text();
   return {
-    content: [{ type: "text", text: JSON.stringify({ status: res.status, url: `${BASE}${target}`, body: text.slice(0, 24000) }) }]
+    content: [{ type: "text", text: JSON.stringify({ status: res.status, url: url.href, body: text.slice(0, 24000) }) }]
   };
 }
 
@@ -86,16 +93,23 @@ rl.on("line", async (line) => {
   let req;
   try { req = JSON.parse(line); } catch { return; }
   const { id, method, params } = req;
+  if (typeof method === "string" && method.startsWith("notifications/")) return;
+  const reply = (msg) => { if (id !== undefined) process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, ...msg }) + "\n"); };
   try {
-    let result = {};
+    let result;
     if (method === "initialize") {
       result = { protocolVersion: "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "@apexmarketpros/mcp-server", version: "1.1.0" } };
+    } else if (method === "ping") {
+      result = {};
     } else if (method === "tools/list") {
       result = { tools: TOOLS };
     } else if (method === "tools/call") {
       result = await handleCall(params?.name, params?.arguments);
+    } else {
+      reply({ error: { code: -32601, message: `Method not found: ${method}` } });
+      return;
     }
-    if (id !== undefined) process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, result }) + "\n");
+    reply({ result });
   } catch (err) {
     if (id !== undefined) process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, error: { code: -32000, message: String(err?.message || err) } }) + "\n");
   }
