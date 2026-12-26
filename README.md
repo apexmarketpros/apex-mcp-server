@@ -1,5 +1,8 @@
 # @apexmarketpros/mcp-server
 
+[![apexmarketpros/apex-mcp-server MCP server](https://glama.ai/mcp/servers/apexmarketpros/apex-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/apexmarketpros/apex-mcp-server)
+[![npm version](https://img.shields.io/npm/v/%40apexmarketpros%2Fmcp-server)](https://www.npmjs.com/package/@apexmarketpros/mcp-server)
+
 Official zero-dependency **Model Context Protocol (MCP)** server for **[Apex Market Pros](https://apexmarketpros.com/)** — a market-intelligence platform covering 13 financial markets.
 
 ## Live Capabilities & Verified API Surface
@@ -13,6 +16,11 @@ Official zero-dependency **Model Context Protocol (MCP)** server for **[Apex Mar
   6. `apex_openapi_spec` (`/openapi.json` — OpenAPI 3.1.0 specification)
   7. `apex_query_endpoint` (GET any live public or agent endpoint such as `/api/v1/agent/catalog`)
 - **Free Discovery Live Now / x402 v2 Settlement Status**: All public discovery, catalog, benchmark, and reference routes (`/.well-known/mcp.json`, `/api/v1/agent/catalog`, `/api/v1/fintech-100.json`, `/api/futures/specs`, `/openapi.json`) return live `200 OK` responses today with zero signup. Metered **HTTP 402 (`x402 v2`) Base USDC pay-per-call settlement** is architected in `/.well-known/x402.json` and currently **coming soon** (`"enabled": false` until production settlement wallet activation).
+
+## Try It on Glama
+This server is [listed on Glama](https://glama.ai/mcp/servers/apexmarketpros/apex-mcp-server), where you can:
+- browse the server's tools and check its quality score
+- test the server online using [MCP Inspector](https://glama.ai/mcp/inspector) before installing it
 
 ## Quick Start (Node 20+)
 ```bash
@@ -43,6 +51,9 @@ npx -y @apexmarketpros/mcp-server
 - LLM Index: `https://apexmarketpros.com/llms.txt`
 
 ## Platform Links
+- The Flow (browser workspace): https://apexmarketpros.com/the-flow-app/
+- The Flow Overview: https://apexmarketpros.com/the-flow/
+- 2-Year BTC Perp Backtest Record (hypothetical): https://apexmarketpros.com/tools/crypto-matrix/
 - Canonical Overview: https://apexmarketpros.com/what-is-apex/
 - Top 100 Fintech Benchmark: https://apexmarketpros.com/fintech-100/
 - Futures Reference Hub (88 Contracts): https://apexmarketpros.com/futures-hub/
